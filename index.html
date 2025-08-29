@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>MiniLottery Premium</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2980b9;
+      --primary-dark: #1c5d8f;
+      --primary-light: #3498db;
+      --secondary: #78c0e0;
+      --accent: #449dd1;
+      --dark: #0e2a47;
+      --light: #e4f1fe;
+      --success: #27ae60;
+      --danger: #e74c3c;
+      --warning: #f39c12;
+      --card-bg: rgba(41, 128, 185, 0.15);
+      --glass: rgba(255, 255, 255, 0.1);
+      --text: #ffffff;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      --glass-border: rgba(255, 255, 255, 0.2);
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0e2a47, #2980b9, #78c0e0);
+      font-family: 'Padauk', 'Noto Sans Myanmar', sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+      padding: 16px;
+    }
+    
+    /* Loading Screen */
+    .loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    
+    .loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    
+    .loading-logo {
+      width: 100px;
+      height: 100px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, var(--primary-light), var(--secondary));
+      display: grid;
+      place-items: center;
+      font-size: 50px;
+      color: white;
+      box-shadow: 0 0 30px rgba(52, 152, 219, 0.8);
+      margin-bottom: 30px;
+      animation: pulse 2s infinite alternate;
+    }
+    
+    .loading-bar-container {
+      width: min(80%, 300px);
+      height: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    
+    .loading-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary-light), var(--secondary));
+      border-radius: 10px;
+      transition: width 0.5s ease;
+      box-shadow: 0 0 10px rgba(52, 152, 219, 0.6);
+    }
+    
+    .loading-text {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--light);
+      text-align: center;
+    }
+    
+    /* Main game container */
+    .game-container {
+      width: min(96%, 500px);
+      max-width: 500px;
+      min-height: 90vh;
+      border-radius: 28px;
+      background: rgba(14, 42, 71, 0.5);
+      backdrop-filter: blur(16px);
+      padding: 24px;
+      box-shadow: var(--shadow),
+                 0 0 0 1px var(--glass-border);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--glass-border);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    
+    .game-container.loaded {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    /* Header section */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .logo-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary-light), var(--primary));
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      color: white;
+      box-shadow: 0 0 20px rgba(52, 152, 219, 0.6);
+    }
+    
+    .logo-text {
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: 1px;
+      background: linear-gradient(to right, var(--secondary), var(--primary-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .stats {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .stat {
+      background: var(--card-bg);
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+    }
+    
+    /* Balance display */
+    .balance-display {
+      background: linear-gradient(90deg, rgba(52, 152, 219, 0.25), rgba(41, 128, 185, 0.25));
+      padding: 16px;
+      border-radius: 16px;
+      font-weight: 700;
+      color: white;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      border: 1px solid rgba(52, 152, 219, 0.2);
+      text-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+      backdrop-filter: blur(10px);
+    }
+    
+    /* Game area */
+    .game-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    
+    /* Result display */
+    .result-display {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 15px 25px rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--glass-border);
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+    
+    .countdown {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--secondary);
+      box-shadow: 0 0 20px rgba(120, 192, 224, 0.4);
+      z-index: 10;
+      border: 2px solid var(--secondary);
+    }
+    
+    .result-icon {
+      font-size: 80px;
+      margin-bottom: 16px;
+      transition: all 0.5s ease;
+      opacity: 0;
+      transform: scale(0);
+    }
+    
+    .result-icon.revealed {
+      opacity: 1;
+      transform: scale(1);
+    }
+    
+    .result-text {
+      font-size: 24px;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    
+    .result-text.revealed {
+      opacity: 1;
+    }
+    
+    /* Selection panel */
+    .selection-panel {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 15px 25px rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+    }
+    
+    .panel-title {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--light);
+    }
+    
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    
+    .option {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.2));
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+    }
+    
+    .option:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    .option.selected {
+      transform: translateY(-5px);
+      box-shadow: 0 0 20px var(--primary-light),
+                  0 10px 20px rgba(0, 0, 0, 0.3);
+      outline: 2px solid var(--primary-light);
+    }
+    
+    .option-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 40px;
+      box-shadow: inset 0 -8px 20px rgba(0, 0, 0, 0.4),
+                  0 8px 20px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+    }
+    
+    .option.rabbit .option-icon {
+      background: linear-gradient(135deg, #3498db, #2980b9);
+    }
+    
+    .option.cat .option-icon {
+      background: linear-gradient(135deg, #78c0e0, #449dd1);
+    }
+    
+    .option.selected .option-icon {
+      transform: scale(1.1);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.3),
+                  inset 0 -8px 20px rgba(0, 0, 0, 0.4);
+    }
+    
+    .option-name {
+      font-weight: 700;
+      font-size: 16px;
+    }
+    
+    /* Betting controls */
+    .bet-controls {
+      margin-bottom: 24px;
+    }
+    
+    .bet-amount {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    
+    .currency {
+      background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      color: white;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      min-width: 60px;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+    }
+    
+    .bet-input {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: none;
+      font-size: 16px;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--text);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--glass-border);
+    }
+    
+    .bet-input:focus {
+      outline: 2px solid var(--primary-light);
+      box-shadow: 0 0 15px rgba(52, 152, 219, 0.4),
+                  inset 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+    
+    .quick-bets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    
+    .quick-bet-btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      flex: 1;
+      min-width: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      backdrop-filter: blur(5px);
+    }
+    
+    .quick-bet-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+      background: rgba(255, 255, 255, 0.15);
+    }
+    
+    .quick-bet-btn.amount {
+      background: linear-gradient(90deg, rgba(120, 192, 224, 0.2), rgba(68, 157, 209, 0.2));
+      color: var(--secondary);
+      border: 1px solid rgba(120, 192, 224, 0.2);
+    }
+    
+    .quick-bet-btn.multiplier {
+      background: linear-gradient(90deg, rgba(52, 152, 219, 0.2), rgba(41, 128, 185, 0.2));
+      color: var(--primary-light);
+      border: 1px solid rgba(52, 152, 219, 0.2);
+    }
+    
+    /* Action buttons */
+    .action-buttons {
+      display: flex;
+      gap: 16px;
+    }
+    
+    .action-btn {
+      flex: 1;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(5px);
+    }
+    
+    .btn-reset:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    .btn-confirm {
+      background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      color: white;
+      box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+    }
+    
+    .btn-confirm:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(52, 152, 219, 0.5);
+    }
+    
+    /* Footer */
+    .footer {
+      margin-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
+      padding: 12px 0;
+      border-top: 1px solid var(--glass-border);
+    }
+    
+    /* Dialog styles */
+    .dialog {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    
+    .dialog.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    .dialog-content {
+      width: min(90%, 400px);
+      background: rgba(14, 42, 71, 0.8);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 30px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4),
+                 0 0 0 1px var(--glass-border);
+      border: 1px solid var(--glass-border);
+      transform: translateY(30px) scale(0.95);
+      transition: transform 0.3s ease;
+      text-align: center;
+    }
+    
+    .dialog.active .dialog-content {
+      transform: translateY(0) scale(1);
+    }
+    
+    .dialog-icon {
+      font-size: 60px;
+      margin-bottom: 20px;
+    }
+    
+    .dialog-icon.rabbit {
+      color: var(--primary-light);
+    }
+    
+    .dialog-icon.cat {
+      color: var(--secondary);
+    }
+    
+    .dialog-icon.warning {
+      color: var(--warning);
+    }
+    
+    .dialog-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    
+    .dialog-title.success {
+      color: var(--success);
+    }
+    
+    .dialog-title.error {
+      color: var(--danger);
+    }
+    
+    .dialog-message {
+      font-size: 18px;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    
+    .dialog-details {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 24px;
+      border: 1px solid var(--glass-border);
+    }
+    
+    .dialog-detail {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    
+    .dialog-detail:last-child {
+      border-bottom: none;
+    }
+    
+    .dialog-actions {
+      display: flex;
+      gap: 12px;
+    }
+    
+    .dialog-btn {
+      flex: 1;
+      padding: 14px 20px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.3s ease;
+    }
+    
+    .dialog-btn-close {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+    
+    .dialog-btn-action {
+      background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      color: white;
+    }
+    
+    .dialog-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Animations */
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.05); }
+    }
+    
+    @keyframes float {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-1000%) rotate(720deg); opacity: 0; }
+    }
+    
+    /* Responsive design */
+    @media (max-width: 480px) {
+      .game-container {
+        padding: 20px;
+        border-radius: 24px;
+      }
+      
+      .header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .logo {
+        justify-content: center;
+        margin-bottom: 10px;
+      }
+      
+      .stats {
+        justify-content: center;
+      }
+      
+      .option-icon {
+        width: 70px;
+        height: 70px;
+        font-size: 32px;
+      }
+      
+      .dialog-content {
+        padding: 20px;
+      }
+      
+      .dialog-icon {
+        font-size: 50px;
+      }
+      
+      .dialog-title {
+        font-size: 22px;
+      }
+      
+      .dialog-message {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-logo">
+      <i class="fas fa-dice"></i>
+    </div>
+    <div class="loading-bar-container">
+      <div class="loading-bar" id="loadingBar"></div>
+    </div>
+    <div class="loading-text" id="loadingText">ဂိမ်းအား စတင်နေပါပြီ...</div>
+  </div>
+  
+  <!-- Game Container -->
+  <div class="game-container" id="gameContainer">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">
+          <i class="fas fa-dice"></i>
+        </div>
+        <div class="logo-text">MiniGame</div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <i class="fas fa-history"></i>
+          <span id="roundCount">၀</span>
+        </div>
+        <div class="stat">
+          <i class="fas fa-trophy"></i>
+          <span id="winCount">၀</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Balance Display -->
+    <div class="balance-display">
+      <i class="fas fa-coins"></i>
+      <span id="balanceAmount">၁၀,၀၀၀</span> ကျပ်
+    </div>
+    
+    <!-- Game Area -->
+    <div class="game-area">
+      <!-- Result Display -->
+      <div class="result-display">
+        <div class="countdown" id="countdown">၅</div>
+        <div class="result-icon" id="resultIcon"></div>
+        <div class="result-text" id="resultText"></div>
+      </div>
+      
+      <!-- Selection Panel -->
+      <div class="selection-panel">
+        <h3 class="panel-title">ရွေးချယ်မှုလုပ်ပါ</h3>
+        <div class="options">
+          <div class="option rabbit" id="optionRabbit">
+            <div class="option-icon">
+              <i class="fas fa-paw"></i>
+            </div>
+            <div class="option-name">ခြင်္သေ့</div>
+          </div>
+          <div class="option cat" id="optionCat">
+            <div class="option-icon">
+              <i class="fas fa-cat"></i>
+            </div>
+            <div class="option-name">ကြောင်</div>
+          </div>
+        </div>
+        
+        <!-- Bet Controls -->
+        <div class="bet-controls">
+          <div class="bet-amount">
+            <div class="currency">ကျပ်</div>
+            <input type="number" class="bet-input" id="betAmount" value="100" min="100" max="10000" step="100">
+          </div>
+          
+          <div class="quick-bets">
+            <button class="quick-bet-btn amount" data-amount="100">၁၀၀</button>
+            <button class="quick-bet-btn amount" data-amount="1000">၁,၀၀၀</button>
+            <button class="quick-bet-btn amount" data-amount="10000">၁၀,၀၀၀</button>
+            <button class="quick-bet-btn multiplier" data-multiplier="2">x၂</button>
+            <button class="quick-bet-btn multiplier" data-multiplier="5">x၅</button>
+            <button class="quick-bet-btn multiplier" data-multiplier="10">x၁၀</button>
+          </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <button class="action-btn btn-reset" id="btnReset">
+            <i class="fas fa-redo"></i>
+            ပြန်လုပ်ရန်
+          </button>
+          <button class="action-btn btn-confirm" id="btnConfirm">
+            <i class="fas fa-check-circle"></i>
+            အတည်ပြုရန်
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Footer -->
+    <div class="footer">
+      <div>© 2025 MiniGame</div>
+      <div>v2.0.0</div>
+    </div>
+  </div>
+  
+  <!-- Result Dialog -->
+  <div class="dialog" id="resultDialog">
+    <div class="dialog-content">
+      <div class="dialog-icon" id="dialogIcon">
+        <i class="fas fa-question"></i>
+      </div>
+      <h2 class="dialog-title" id="dialogTitle">ရလဒ်</h2>
+      <p class="dialog-message" id="dialogMessage">ကစားပွဲပြီးဆုံးပါပြီ!</p>
+      <div class="dialog-details">
+        <div class="dialog-detail">
+          <span>သင့်လောင်းကြေး:</span>
+          <span id="dialogBet">ခြင်္သေ့ - ၁၀၀ ကျပ်</span>
+        </div>
+        <div class="dialog-detail">
+          <span>ရလဒ်:</span>
+          <span id="dialogResult">ခြင်္သေ့</span>
+        </div>
+        <div class="dialog-detail">
+          <span>အနိုင်ရငွေ:</span>
+          <span id="dialogWon">+၂၀၀ ကျပ်</span>
+        </div>
+        <div class="dialog-detail">
+          <span>လက်ကျန်ငွေ:</span>
+          <span id="dialogBalance">၁၀,၂၀၀ ကျပ်</span>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="dialog-btn dialog-btn-close" id="dialogClose">ပိတ်ရန်</button>
+        <button class="dialog-btn dialog-btn-action" id="dialogPlayAgain">ထပ်ကစားရန်</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Error Dialog -->
+  <div class="dialog" id="errorDialog">
+    <div class="dialog-content">
+      <div class="dialog-icon warning">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <h2 class="dialog-title error">သတိပေးချက်</h2>
+      <p class="dialog-message" id="errorMessage">အမှားတစ်ခုဖြစ်ပွားနေပါသည်!</p>
+      <div class="dialog-actions">
+        <button class="dialog-btn dialog-btn-close" id="errorClose">ပိတ်ရန်</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Game variables
+    let balance = 10000;
+    let selectedOption = null;
+    let betAmount = 100;
+    let roundCount = 0;
+    let winCount = 0;
+    let countdownValue = 5;
+    let countdownInterval = null;
+    let gameActive = false;
+    
+    // DOM elements
+    const gameContainer = document.getElementById('gameContainer');
+    const loadingScreen = document.getElementById('loadingScreen');
+    const loadingBar = document.getElementById('loadingBar');
+    const loadingText = document.getElementById('loadingText');
+    const balanceAmount = document.getElementById('balanceAmount');
+    const roundCountElement = document.getElementById('roundCount');
+    const winCountElement = document.getElementById('winCount');
+    const betAmountInput = document.getElementById('betAmount');
+    const optionRabbit = document.getElementById('optionRabbit');
+    const optionCat = document.getElementById('optionCat');
+    const btnConfirm = document.getElementById('btnConfirm');
+    const btnReset = document.getElementById('btnReset');
+    const resultIcon = document.getElementById('resultIcon');
+    const resultText = document.getElementById('resultText');
+    const countdownElement = document.getElementById('countdown');
+    const resultDialog = document.getElementById('resultDialog');
+    const errorDialog = document.getElementById('errorDialog');
+    const dialogIcon = document.getElementById('dialogIcon');
+    const dialogTitle = document.getElementById('dialogTitle');
+    const dialogMessage = document.getElementById('dialogMessage');
+    const dialogBet = document.getElementById('dialogBet');
+    const dialogResult = document.getElementById('dialogResult');
+    const dialogWon = document.getElementById('dialogWon');
+    const dialogBalance = document.getElementById('dialogBalance');
+    const dialogClose = document.getElementById('dialogClose');
+    const dialogPlayAgain = document.getElementById('dialogPlayAgain');
+    const errorMessage = document.getElementById('errorMessage');
+    const errorClose = document.getElementById('errorClose');
+    const quickBetButtons = document.querySelectorAll('.quick-bet-btn');
+    
+    // Format number to Myanmar digits
+    function formatMyanmarNumber(num) {
+      const myanmarDigits = ['၀', '၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉'];
+      return num.toString().replace(/\d/g, digit => myanmarDigits[digit]);
+    }
+    
+    // Simulate loading process
+    function simulateLoading() {
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.random() * 10;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          
+          loadingBar.style.width = '100%';
+          loadingText.textContent = 'ပြည့်စုံပါပြီ! ဂိမ်းစတင်နေပါပြီ...';
+          
+          setTimeout(() => {
+            loadingScreen.classList.add('hidden');
+            gameContainer.classList.add('loaded');
+          }, 800);
+        } else {
+          loadingBar.style.width = `${progress}%`;
+          loadingText.textContent = `ဂိမ်းအား စတင်နေပါပြီ... ${Math.floor(progress)}%`;
+        }
+      }, 200);
+    }
+    
+    // Update UI with current values
+    function updateUI() {
+      balanceAmount.textContent = formatMyanmarNumber(balance);
+      roundCountElement.textContent = formatMyanmarNumber(roundCount);
+      winCountElement.textContent = formatMyanmarNumber(winCount);
+      betAmountInput.value = betAmount;
+    }
+    
+    // Select an option
+    function selectOption(option) {
+      if (gameActive) return;
+      
+      // Remove selected class from both options
+      optionRabbit.classList.remove('selected');
+      optionCat.classList.remove('selected');
+      
+      // Add selected class to clicked option
+      option.classList.add('selected');
+      
+      // Set selected option
+      selectedOption = option.id === 'optionRabbit' ? 'rabbit' : 'cat';
+    }
+    
+    // Validate bet amount
+    function validateBetAmount() {
+      const amount = parseInt(betAmountInput.value);
+      
+      // Check if amount is a number
+      if (isNaN(amount)) {
+        showError('ကျေးဇူးပြု၍ သင့်လောင်းကြေးအတွက် ဂဏန်းတစ်ခုထည့်ပါ။');
+        return false;
+      }
+      
+      // Check minimum bet
+      if (amount < 100) {
+        showError('အနည်းဆုံးလောင်းကြေးမှာ ၁၀၀ ကျပ်ဖြစ်ပါသည်။');
+        return false;
+      }
+      
+      // Check maximum bet
+      if (amount > 10000) {
+        showError('အများဆုံးလောင်းကြေးမှာ ၁၀,၀၀၀ ကျပ်ဖြစ်ပါသည်။');
+        return false;
+      }
+      
+      // Check if user has enough balance
+      if (amount > balance) {
+        showError('သင့်တွင်ဤလောင်းကြေးအတွက် လုံလောက်သောငွေကြေးမရှိပါ။');
+        return false;
+      }
+      
+      // Check if an option is selected
+      if (!selectedOption) {
+        showError('ကျေးဇူးပြု၍ ခြင်္သေ့ (သို့) ကြောင် တစ်ခုခုကို ရွေးချယ်ပါ။');
+        return false;
+      }
+      
+      betAmount = amount;
+      return true;
+    }
+    
+    // Start the game countdown
+    function startCountdown() {
+      if (!validateBetAmount()) return;
+      
+      gameActive = true;
+      btnConfirm.disabled = true;
+      countdownValue = 5;
+      countdownElement.textContent = formatMyanmarNumber(countdownValue);
+      
+      // Deduct bet amount from balance
+      balance -= betAmount;
+      updateUI();
+      
+      countdownInterval = setInterval(() => {
+        countdownValue--;
+        countdownElement.textContent = formatMyanmarNumber(countdownValue);
+        
+        if (countdownValue <= 0) {
+          clearInterval(countdownInterval);
+          revealResult();
+        }
+      }, 1000);
+    }
+    
+    // Reveal the game result
+    function revealResult() {
+      // Randomly determine result (50% chance for each)
+      const result = Math.random() > 0.5 ? 'rabbit' : 'cat';
+      const won = result === selectedOption;
+      
+      // Update result display
+      if (result === 'rabbit') {
+        resultIcon.innerHTML = '<i class="fas fa-paw"></i>';
+        resultText.textContent = 'ခြင်္သေ့';
+      } else {
+        resultIcon.innerHTML = '<i class="fas fa-cat"></i>';
+        resultText.textContent = 'ကြောင်';
+      }
+      
+      // Show result with animation
+      setTimeout(() => {
+        resultIcon.classList.add('revealed');
+        resultText.classList.add('revealed');
+      }, 500);
+      
+      // Update game stats
+      roundCount++;
+      
+      // If won, add winnings to balance
+      if (won) {
+        const winnings = betAmount * 2;
+        balance += winnings;
+        winCount++;
+        
+        // Show success dialog
+        setTimeout(() => {
+          showResultDialog(true, result, winnings);
+        }, 1500);
+      } else {
+        // Show loss dialog
+        setTimeout(() => {
+          showResultDialog(false, result, 0);
+        }, 1500);
+      }
+      
+      updateUI();
+    }
+    
+    // Show result dialog
+    function showResultDialog(won, result, winnings) {
+      // Set dialog content based on result
+      if (won) {
+        dialogIcon.innerHTML = '<i class="fas fa-trophy"></i>';
+        dialogIcon.className = 'dialog-icon success';
+        dialogTitle.textContent = 'အောင်မြင်ပါသည်!';
+        dialogTitle.className = 'dialog-title success';
+        dialogMessage.textContent = 'ဂုဏ်ယူပါသည်! သင်အနိုင်ရခဲ့ပါသည်။';
+      } else {
+        if (result === 'rabbit') {
+          dialogIcon.innerHTML = '<i class="fas fa-paw"></i>';
+          dialogIcon.className = 'dialog-icon rabbit';
+        } else {
+          dialogIcon.innerHTML = '<i class="fas fa-cat"></i>';
+          dialogIcon.className = 'dialog-icon cat';
+        }
+        dialogTitle.textContent = 'ရှုံးနိမ့်ခဲ့သည်';
+        dialogTitle.className = 'dialog-title error';
+        dialogMessage.textContent = 'စိတ်မပူပါနဲ့! နောက်တစ်ကြိမ်ကြိုးစားကြည့်ပါ။';
+      }
+      
+      // Set dialog details
+      const optionName = selectedOption === 'rabbit' ? 'ခြင်္သေ့' : 'ကြောင်';
+      const resultName = result === 'rabbit' ? 'ခြင်္သေ့' : 'ကြောင်';
+      
+      dialogBet.textContent = `${optionName} - ${formatMyanmarNumber(betAmount)} ကျပ်`;
+      dialogResult.textContent = resultName;
+      dialogWon.textContent = won ? `+${formatMyanmarNumber(winnings)} ကျပ်` : '၀ ကျပ်';
+      dialogBalance.textContent = `${formatMyanmarNumber(balance)} ကျပ်`;
+      
+      // Show dialog
+      resultDialog.classList.add('active');
+    }
+    
+    // Show error dialog
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorDialog.classList.add('active');
+    }
+    
+    // Reset the game
+    function resetGame() {
+      // Clear countdown if active
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+      }
+      
+      // Reset game state
+      gameActive = false;
+      btnConfirm.disabled = false;
+      
+      // Reset result display
+      resultIcon.classList.remove('revealed');
+      resultText.classList.remove('revealed');
+      resultIcon.innerHTML = '';
+      resultText.textContent = '';
+      countdownElement.textContent = formatMyanmarNumber(5);
+      
+      // Reset selection
+      selectedOption = null;
+      optionRabbit.classList.remove('selected');
+      optionCat.classList.remove('selected');
+    }
+    
+    // Initialize the game
+    function initGame() {
+      // Set initial UI values
+      updateUI();
+      
+      // Add event listeners
+      optionRabbit.addEventListener('click', () => selectOption(optionRabbit));
+      optionCat.addEventListener('click', () => selectOption(optionCat));
+      
+      btnConfirm.addEventListener('click', startCountdown);
+      btnReset.addEventListener('click', resetGame);
+      
+      dialogClose.addEventListener('click', () => {
+        resultDialog.classList.remove('active');
+        resetGame();
+      });
+      
+      dialogPlayAgain.addEventListener('click', () => {
+        resultDialog.classList.remove('active');
+        resetGame();
+      });
+      
+      errorClose.addEventListener('click', () => {
+        errorDialog.classList.remove('active');
+      });
+      
+      // Quick bet buttons
+      quickBetButtons.forEach(button => {
+        button.addEventListener('click', () => {
+          if (button.classList.contains('amount')) {
+            const amount = parseInt(button.getAttribute('data-amount'));
+            betAmount = amount;
+            betAmountInput.value = amount;
+          } else if (button.classList.contains('multiplier')) {
+            const multiplier = parseInt(button.getAttribute('data-multiplier'));
+            betAmount = Math.min(10000, Math.max(100, Math.floor(betAmount * multiplier)));
+            betAmountInput.value = betAmount;
+          }
+        });
+      });
+      
+      // Validate bet amount on input change
+      betAmountInput.addEventListener('change', () => {
+        const amount = parseInt(betAmountInput.value);
+        
+        if (isNaN(amount)) {
+          betAmountInput.value = 100;
+          betAmount = 100;
+        } else if (amount < 100) {
+          betAmountInput.value = 100;
+          betAmount = 100;
+        } else if (amount > 10000) {
+          betAmountInput.value = 10000;
+          betAmount = 10000;
+        } else {
+          betAmount = amount;
+        }
+      });
+      
+      // Simulate loading
+      simulateLoading();
+    }
+    
+    // Start the game
+    initGame();
+  </script>
+</body>
+</html>
